@@ -6,6 +6,7 @@ import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -16,6 +17,11 @@ import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity implements View.OnClickListener {
+
+    private static final String KEY_CURRENT_NUMBER = "KEY_CURRENT_NUMBER";
+    private static final String KEY_OPERAND1 = "KEY_OPERAND1";
+    private static final String KEY_PENDING_OPERATOR = "KEY_PENDING_OPERATOR";
+    private static final String KEY_OPERATOR_CLICKED = "KEY_OPERATOR_CLICKED";
 
     TextView displayTextView;
     Button button0, button1, button2, button3, button4, button5, button6, button7, button8, button9;
@@ -84,7 +90,24 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         buttonEqua.setOnClickListener(this);
         buttonDel.setOnClickListener(this);
 
-        clearCalculator();
+        if (savedInstanceState != null) {
+            currentNumber.append(savedInstanceState.getString(KEY_CURRENT_NUMBER, "0"));
+            operand1 = savedInstanceState.getDouble(KEY_OPERAND1, Double.NaN);
+            pendingOperator = savedInstanceState.getString(KEY_PENDING_OPERATOR, "");
+            operatorClicked = savedInstanceState.getBoolean(KEY_OPERATOR_CLICKED, false);
+            updateDisplay();
+        } else {
+            clearCalculator();
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(KEY_CURRENT_NUMBER, currentNumber.toString());
+        outState.putDouble(KEY_OPERAND1, operand1);
+        outState.putString(KEY_PENDING_OPERATOR, pendingOperator);
+        outState.putBoolean(KEY_OPERATOR_CLICKED, operatorClicked);
     }
 
     @Override
@@ -163,7 +186,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
              operand1 = Double.NaN; // Ensure operand1 is also reset on error after equals
         }
         pendingOperator = ""; // Clear operator after equals
-        operatorClicked = false; 
+        operatorClicked = false;
     }
 
     private void calculate() {
@@ -200,7 +223,6 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             operand1 = result; // Store for chained operations. If result was Error, operand1 will be NaN via formatResult handling.
             if (currentNumber.toString().equals("Error")) {
                 operand1 = Double.NaN; // Explicitly set operand1 to NaN if formatResult returned "Error"
-                // pendingOperator should be cleared by handleEqualsClick or a new operator in handleOperatorClick
             }
         } catch (ArithmeticException | IllegalArgumentException e) {
             currentNumber.setLength(0);
@@ -214,15 +236,13 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         if (Double.isNaN(result) || Double.isInfinite(result)) {
             return "Error";
         }
-        // Format as integer if it's effectively a whole number
         if (result == (long) result) {
             return String.format(Locale.US, "%d", (long) result);
         } else {
-            // Use DecimalFormat for controlled decimal representation
             DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.US);
             DecimalFormat df = new DecimalFormat("#.########", symbols);
             df.setMinimumFractionDigits(0);
-            df.setMaximumFractionDigits(8); // Limit to 8 decimal places
+            df.setMaximumFractionDigits(8); 
             return df.format(result);
         }
     }
@@ -252,7 +272,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         } else {
             clearCalculator(); // AC functionality
         }
-        operatorClicked = false; 
+        operatorClicked = false;
     }
 
     private void clearCalculator() {
@@ -261,7 +281,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         operand1 = Double.NaN;
         pendingOperator = "";
         operatorClicked = false;
-        // updateDisplay(); // Called by onClick
+        updateDisplay(); // Ensure display is initialized
     }
 
     private void updateDisplay() {
